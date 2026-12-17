@@ -209,6 +209,7 @@ html, err := report.Render(features, report.Options{Version: report.OptionsVersi
 | `report.RenderDirTo(runDir, parent, opt)` | The same, creating `html-<digits>` in `parent`. |
 | `report.RenderFeaturesDirTo(features, parent, opt)` | Writes already-parsed features the same way. |
 | `report.ScenarioOutcomes(features, annotations)` | Each scenario's effective outcome after folding and known-issue rules (`OutcomeKnown` or its cucumber status; `OutcomeFolded` for folded Background/retry source slots, which should not be counted again), indexed like `ScenarioIDs`: the classification the report shows, for callers that need the numbers. |
+| `report.JoinAttempts(first, rerun)` | Adds a separate rerun of failed scenarios to the run it repeats: one scenario with every attempt, under the same rules as a runner's own retries. |
 | `report.FeatureIDs`, `report.ScenarioIDs` | The stable identifiers the page uses in its links and that annotations name: the slug of the feature file's base name, and `<feature id>-L<line>`, with `-2`, `-3` on collisions. |
 
 ### Options
@@ -479,3 +480,23 @@ For reruns or browser/OS matrix cells, generate one report per run or cell, or u
 the runner's `--retry` within a single run. This rule also applies to `-validate`
 and the `PrepareRun` library API. See the [v0.3.0 guide](docs/0.3.0.md) and
 [0.3.1 roadmap](docs/0.3.1-roadmap.md).
+
+#### Joining a separate rerun
+
+Go programs that rerun failed scenarios themselves can show both results in one report:
+
+```go
+joined, err := report.JoinAttempts(first, rerun) // both from cucumber.Parse
+if err != nil {
+	return err
+}
+page, err := report.Render(joined, opt)
+```
+
+Each repeated scenario keeps its place and navigation ID, and the first result stays visible as an
+earlier attempt. A failure is rescued only by a strictly passing rerun, and the scenario then counts
+as flaky, so `gates.flaky` can still reject it. A scenario that is missing from the first run,
+listed twice or had already passed is refused.
+
+The caller decides what is a rerun. Join only runs of the same code, on the same browser or platform,
+in the order they ran: Cucumber JSON does not record these, so the function cannot check them.
