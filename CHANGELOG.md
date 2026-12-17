@@ -5,6 +5,11 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `report.JoinAttempts` adds the results of a separate rerun to the run it repeats. Each repeated
+  scenario shows both results as attempts, and one that passes only in the rerun counts as flaky.
+
 ## [0.3.0] - 2026-11-08
 
 ### Added
